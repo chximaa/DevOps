@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Registre ML</title>
+  <style>
+    * { box-sizing:border-box }
+    body { margin:0; background:#f6f6fa; color:#1f2340; font:16px/1.5 system-ui,sans-serif }
+    main, nav { max-width:1080px; margin:auto; padding:0 5% }
+    header { background:#222044; color:white }
+    nav,footer,form,.row { display:flex; gap:16px; align-items:center; flex-wrap:wrap }
+    nav { min-height:70px; padding-block:12px }
+    strong { margin-right:auto; letter-spacing:1px }
+    a { color:inherit }
+    h1 { font-size:clamp(28px,4vw,40px); letter-spacing:-1px; margin:40px 0 20px }
+    h2 { font-size:20px; margin:0; overflow-wrap:anywhere }
+    input,select,button { border:1px solid #d7daeb; border-radius:8px; background:white; padding:12px; font:inherit; color:inherit; max-width:100% }
+    input { flex:auto; min-width:180px }
+    button { background:#5236b8; color:white; cursor:pointer; border:none }
+    button:disabled { opacity:.45; cursor:default }
+    article { padding:20px 24px; border:1px solid #e0dff0; border-radius:12px; background:white; margin:12px 0 }
+    article p { margin:8px 0; overflow-wrap:anywhere }
+    small,aside { color:#5b6079 }
+    aside { margin:26px 0 12px }
+    .tag { color:#5032a1; background:#f0ebff; border-radius:6px; padding:4px 10px; font-size:14px }
+    footer { justify-content:space-between; padding:12px 0 40px }
+    [v-cloak] { display:none }
+  </style>
+</head>
+<body>
+<header><nav><strong>REGISTRE ML / V2</strong><a href="/swagger-ui.html">Swagger UI</a><a href="/graphiql">GraphiQL</a></nav></header>
+<main id="app" v-cloak>
+  <h1>Modèles publiés</h1>
+  <form @submit.prevent="search">
+    <input v-model.trim="q" aria-label="Recherche" placeholder="Nom ou description" type="search">
+    <select v-model="framework" aria-label="Framework">
+      <option value="">Tous les frameworks</option>
+      <option v-for="f in ['pytorch','tensorflow','sklearn','xgboost','other']">{{f}}</option>
+    </select>
+    <select v-model="order" aria-label="Tri">
+      <option value="publishDate:desc">Plus récents</option>
+      <option value="name:asc">Nom A-Z</option>
+      <option value="name:desc">Nom Z-A</option>
+    </select>
+    <button :disabled="loading">Rechercher</button>
+  </form>
+  <p v-if="error" role="alert">{{error}}</p>
+  <template v-else-if="page">
+    <aside>{{page.total}} résultat(s) · Page {{page.page}}</aside>
+    <article v-for="m in page.data" :key="m.id">
+      <div class="row"><h2>{{m.name}}</h2><span class="tag">{{m.framework}}</span><small>v{{m.version}}</small></div>
+      <p>{{m.description}}</p>
+      <small>{{m.owner.firstName}} {{m.owner.lastName}} · {{m.publishDateDisplay}}</small>
+    </article>
+    <article v-if="!page.total">Aucun modèle. Modifiez la recherche ou publiez un modèle via <a href="/swagger-ui.html">Swagger UI</a>.</article>
+    <footer><button v-for="(label,rel) in {prev:'← Précédent',next:'Suivant →'}"
+      :disabled="loading || !link(rel)" @click="load(link(rel))">{{label}}</button></footer>
+  </template>
+  <p v-if="loading">Chargement…</p>
+</main>
+<script src="/webjars/vue/3.5.22/dist/vue.global.prod.js"></script>
+<script>
+Vue.createApp({
+  data: () => ({q:'', framework:'', order:'publishDate:desc', page:null, loading:false, error:''}),
+  mounted() { this.search() },
+  methods: {
+    search() {
+      const [sort,direction] = this.order.split(':')
+      const params = new URLSearchParams({sort,direction,limit:3})
+      if (this.q) params.set('q',this.q)
+      if (this.framework) params.set('framework',this.framework)
+      this.load('/v2/models?' + params)
+    },
+    link(rel) { return this.page.links.find(l => l.rel === rel)?.href },
+    async load(url) {
+      this.loading = true
+      this.error = ''
+      try {
+        const response = await fetch(url,{headers:{Accept:'application/json','Accept-Language':'fr'}})
+        if (!response.ok) throw new Error(response.status)
+        this.page = await response.json()
+      } catch (e) {
+        this.error = 'Impossible de charger les modèles : ' + e.message
+      } finally { this.loading = false }
+    }
+  }
+}).mount('#app')
+</script>
+</body>
+</html>

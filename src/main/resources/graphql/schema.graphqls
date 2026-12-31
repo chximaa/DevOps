@@ -1,0 +1,41 @@
+type Query {
+  users(options: Browse = {}, organization: String, title: String): Users!
+  models(options: Browse = {}, framework: String, owner: ID): Models!
+  user(id: ID!): User
+  model(id: ID!): Model
+}
+type Mutation {
+  createUser(input: UserCreate!): User!
+  updateUser(id: ID!, input: UserUpdate!): User!
+  deleteUser(id: ID!): ID!
+  createModel(input: ModelInput!): Model!
+  updateModel(id: ID!, input: ModelUpdate!): Model!
+  deleteModel(id: ID!): ID!
+}
+type Subscription { modelCreated: Model! }
+input Browse { page: Int, offset: Int, limit: Int, sort: String, direction: String, q: String }
+type Users { totalElements: Int!, content: [User!]! }
+type Models { totalElements: Int!, content: [Model!]! }
+type User {
+  id: ID!, firstName: String!, lastName: String!, email: String!, organization: String
+  title: String, phone: String, picture: String, registerDate: String, dateOfBirth: String
+  location: Location, models(options: Browse = {}, framework: String): Models!
+}
+type Location { street: String, city: String, state: String, country: String, timezone: String }
+input LocationInput { street: String!, city: String!, state: String!, country: String!, timezone: String! }
+input UserCreate {
+  firstName: String!, lastName: String!, email: String!, organization: String
+  title: String, phone: String, picture: String, dateOfBirth: String, location: LocationInput
+}
+input UserUpdate {
+  firstName: String, lastName: String, organization: String
+  title: String, phone: String, picture: String, dateOfBirth: String, location: LocationInput
+}
+type Model {
+  id: ID!, name: String!, description: String, framework: String!, version: String!
+  publishDate: String!, artifactUrl: String, owner: User!
+}
+input ModelInput {
+  name: String!, description: String, framework: String!, version: String!, artifactUrl: String, owner: ID!
+}
+input ModelUpdate { name: String, description: String, framework: String, version: String, artifactUrl: String }

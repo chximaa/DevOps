@@ -1,0 +1,1861 @@
+openapi: 3.0.3
+info:
+  title: Registre de modèles ML
+  description: |-
+    Choisir /v2 ou / avec X-API-Version: 2. Les anciennes URL sans en-tête pointent sur la v2.
+    Sélectionner JSON ou XML via Accept. Exemple : application/xml;q=0.9, application/json;q=0.4.
+    Pour les GET, utiliser curl avec Accept-Encoding: gzip;q=0.8, deflate;q=1 (en-tête géré par le navigateur).
+    Le cache privé doit revalider son ETag. Les liens relatifs indiquent la méthode HTTP.
+    CORS par défaut : http://localhost:5173 et http://localhost:3000. Les dates d’entrée sont ISO.
+    GraphQL est distinct de REST : voir /graphiql.
+  version: 2.0.0
+servers:
+- url: /v2
+- url: /
+paths:
+  /version:
+    get:
+      tags:
+      - Registry
+      summary: Découvrir la version et les collections
+      operationId: get_version
+      parameters:
+      - name: X_API_Version
+        in: header
+        description: Version par en-tête sur les chemins sans préfixe. Seule la version
+          2 est disponible.
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+          enum:
+          - "2"
+      - name: Accept_Language
+        in: header
+        description: "Langue des messages et dates : fr ou en (défaut serveur : en)."
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+          default: fr
+      - name: If_None_Match
+        in: header
+        description: ETag reçu lors du dernier GET.
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Succès
+          headers:
+            X-API-Version:
+              style: simple
+              explode: false
+              schema:
+                type: string
+            Vary:
+              style: simple
+              explode: false
+              schema:
+                type: string
+            Cache-Control:
+              style: simple
+              explode: false
+              schema:
+                type: string
+            ETag:
+              style: simple
+              explode: false
+              schema:
+                type: string
+            Content-Encoding:
+              style: simple
+              explode: false
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Version"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/Version"
+        "304":
+          description: "Représentation inchangée, sans corps."
+        "400":
+          description: "Paramètres, version ou corps invalides (version invalide :\
+            \ sans corps)."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "406":
+          description: Format ou encodage refusé.
+      x-openapi-router-controller: swagger_server.controllers.registry_controller
+  /users:
+    get:
+      tags:
+      - Users
+      summary: Lister les utilisateurs
+      operationId: list_users
+      parameters:
+      - name: X_API_Version
+        in: header
+        description: Version par en-tête sur les chemins sans préfixe. Seule la version
+          2 est disponible.
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+          enum:
+          - "2"
+      - name: Accept_Language
+        in: header
+        description: "Langue des messages et dates : fr ou en (défaut serveur : en)."
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+          default: fr
+      - name: If_None_Match
+        in: header
+        description: ETag reçu lors du dernier GET.
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: page
+        in: query
+        description: "Numéro à partir de 1, incompatible avec offset."
+        required: false
+        style: form
+        explode: true
+        schema:
+          minimum: 1
+          type: integer
+      - name: limit
+        in: query
+        description: Taille de la fenêtre.
+        required: false
+        style: form
+        explode: true
+        schema:
+          maximum: 100
+          minimum: 1
+          type: integer
+          default: 10
+      - name: offset
+        in: query
+        description: "Nombre de lignes à ignorer, sans page."
+        required: false
+        style: form
+        explode: true
+        schema:
+          minimum: 0
+          type: integer
+      - name: sort
+        in: query
+        description: "Défaut : registerDate"
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          enum:
+          - registerDate
+          - firstName
+          - lastName
+          - organization
+      - name: direction
+        in: query
+        description: Ordre croissant par défaut.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          enum:
+          - asc
+          - desc
+      - name: q
+        in: query
+        description: "Recherche sans distinction de casse : prénom, nom ou organisation"
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: organization
+        in: query
+        description: Organisation exacte.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: title
+        in: query
+        description: Civilité exacte.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          enum:
+          - mr
+          - miss
+          - dr
+          - ""
+      responses:
+        "200":
+          description: Succès
+          headers:
+            X-API-Version:
+              style: simple
+              explode: false
+              schema:
+                type: string
+            Vary:
+              style: simple
+              explode: false
+              schema:
+                type: string
+            Cache-Control:
+              style: simple
+              explode: false
+              schema:
+                type: string
+            ETag:
+              style: simple
+              explode: false
+              schema:
+                type: string
+            Content-Encoding:
+              style: simple
+              explode: false
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserPage"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/UserPage"
+        "304":
+          description: "Représentation inchangée, sans corps."
+        "400":
+          description: "Paramètres, version ou corps invalides (version invalide :\
+            \ sans corps)."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "406":
+          description: Format ou encodage refusé.
+      x-openapi-router-controller: swagger_server.controllers.users_controller
+    post:
+      tags:
+      - Users
+      summary: Créer un utilisateur
+      operationId: create_user
+      parameters:
+      - name: X_API_Version
+        in: header
+        description: Version par en-tête sur les chemins sans préfixe. Seule la version
+          2 est disponible.
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+          enum:
+          - "2"
+      - name: Accept_Language
+        in: header
+        description: "Langue des messages et dates : fr ou en (défaut serveur : en)."
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+          default: fr
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserCreate"
+          application/xml:
+            schema:
+              $ref: "#/components/schemas/UserCreate"
+        required: true
+      responses:
+        "201":
+          description: Ressource créée
+          headers:
+            X-API-Version:
+              style: simple
+              explode: false
+              schema:
+                type: string
+            Location:
+              style: simple
+              explode: false
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/User"
+        "400":
+          description: "Paramètres, version ou corps invalides (version invalide :\
+            \ sans corps)."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "406":
+          description: Format ou encodage refusé.
+        "409":
+          description: Adresse déjà enregistrée ou propriétaire lié à un modèle.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "415":
+          description: Type de contenu non pris en charge.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+      x-openapi-router-controller: swagger_server.controllers.users_controller
+  /users/{id}:
+    get:
+      tags:
+      - Users
+      summary: Consulter un utilisateur
+      operationId: get_user
+      parameters:
+      - name: X_API_Version
+        in: header
+        description: Version par en-tête sur les chemins sans préfixe. Seule la version
+          2 est disponible.
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+          enum:
+          - "2"
+      - name: Accept_Language
+        in: header
+        description: "Langue des messages et dates : fr ou en (défaut serveur : en)."
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+          default: fr
+      - name: If_None_Match
+        in: header
+        description: ETag reçu lors du dernier GET.
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: id
+        in: path
+        description: Identifiant de la ressource.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: Succès
+          headers:
+            X-API-Version:
+              style: simple
+              explode: false
+              schema:
+                type: string
+            Vary:
+              style: simple
+              explode: false
+              schema:
+                type: string
+            Cache-Control:
+              style: simple
+              explode: false
+              schema:
+                type: string
+            ETag:
+              style: simple
+              explode: false
+              schema:
+                type: string
+            Content-Encoding:
+              style: simple
+              explode: false
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/User"
+        "304":
+          description: "Représentation inchangée, sans corps."
+        "400":
+          description: "Paramètres, version ou corps invalides (version invalide :\
+            \ sans corps)."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "406":
+          description: Format ou encodage refusé.
+        "404":
+          description: Ressource introuvable.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+      x-openapi-router-controller: swagger_server.controllers.users_controller
+    delete:
+      tags:
+      - Users
+      summary: Supprimer un utilisateur
+      operationId: delete_user
+      parameters:
+      - name: X_API_Version
+        in: header
+        description: Version par en-tête sur les chemins sans préfixe. Seule la version
+          2 est disponible.
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+          enum:
+          - "2"
+      - name: Accept_Language
+        in: header
+        description: "Langue des messages et dates : fr ou en (défaut serveur : en)."
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+          default: fr
+      - name: id
+        in: path
+        description: Identifiant de la ressource.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: Succès
+          headers:
+            X-API-Version:
+              style: simple
+              explode: false
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Deleted"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/Deleted"
+        "400":
+          description: "Paramètres, version ou corps invalides (version invalide :\
+            \ sans corps)."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "406":
+          description: Format ou encodage refusé.
+        "404":
+          description: Ressource introuvable.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "409":
+          description: Adresse déjà enregistrée ou propriétaire lié à un modèle.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+      x-openapi-router-controller: swagger_server.controllers.users_controller
+    patch:
+      tags:
+      - Users
+      summary: Modifier les champs fournis sauf email
+      operationId: update_user
+      parameters:
+      - name: X_API_Version
+        in: header
+        description: Version par en-tête sur les chemins sans préfixe. Seule la version
+          2 est disponible.
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+          enum:
+          - "2"
+      - name: Accept_Language
+        in: header
+        description: "Langue des messages et dates : fr ou en (défaut serveur : en)."
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+          default: fr
+      - name: id
+        in: path
+        description: Identifiant de la ressource.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserUpdate"
+          application/xml:
+            schema:
+              $ref: "#/components/schemas/UserUpdate"
+        required: true
+      responses:
+        "200":
+          description: Succès
+          headers:
+            X-API-Version:
+              style: simple
+              explode: false
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/User"
+        "400":
+          description: "Paramètres, version ou corps invalides (version invalide :\
+            \ sans corps)."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "406":
+          description: Format ou encodage refusé.
+        "404":
+          description: Ressource introuvable.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "415":
+          description: Type de contenu non pris en charge.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+      x-openapi-router-controller: swagger_server.controllers.users_controller
+  /models:
+    get:
+      tags:
+      - Models
+      summary: Lister les modèles
+      operationId: list_models
+      parameters:
+      - name: X_API_Version
+        in: header
+        description: Version par en-tête sur les chemins sans préfixe. Seule la version
+          2 est disponible.
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+          enum:
+          - "2"
+      - name: Accept_Language
+        in: header
+        description: "Langue des messages et dates : fr ou en (défaut serveur : en)."
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+          default: fr
+      - name: If_None_Match
+        in: header
+        description: ETag reçu lors du dernier GET.
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: page
+        in: query
+        description: "Numéro à partir de 1, incompatible avec offset."
+        required: false
+        style: form
+        explode: true
+        schema:
+          minimum: 1
+          type: integer
+      - name: limit
+        in: query
+        description: Taille de la fenêtre.
+        required: false
+        style: form
+        explode: true
+        schema:
+          maximum: 100
+          minimum: 1
+          type: integer
+          default: 10
+      - name: offset
+        in: query
+        description: "Nombre de lignes à ignorer, sans page."
+        required: false
+        style: form
+        explode: true
+        schema:
+          minimum: 0
+          type: integer
+      - name: sort
+        in: query
+        description: "Défaut : publishDate"
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          enum:
+          - publishDate
+          - name
+          - framework
+          - version
+      - name: direction
+        in: query
+        description: Ordre croissant par défaut.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          enum:
+          - asc
+          - desc
+      - name: q
+        in: query
+        description: "Recherche sans distinction de casse : nom ou description"
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: framework
+        in: query
+        description: Framework exact.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          enum:
+          - pytorch
+          - tensorflow
+          - sklearn
+          - xgboost
+          - other
+      - name: owner
+        in: query
+        description: UUID du propriétaire.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: Succès
+          headers:
+            X-API-Version:
+              style: simple
+              explode: false
+              schema:
+                type: string
+            Vary:
+              style: simple
+              explode: false
+              schema:
+                type: string
+            Cache-Control:
+              style: simple
+              explode: false
+              schema:
+                type: string
+            ETag:
+              style: simple
+              explode: false
+              schema:
+                type: string
+            Content-Encoding:
+              style: simple
+              explode: false
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ModelPage"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/ModelPage"
+        "304":
+          description: "Représentation inchangée, sans corps."
+        "400":
+          description: "Paramètres, version ou corps invalides (version invalide :\
+            \ sans corps)."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "406":
+          description: Format ou encodage refusé.
+      x-openapi-router-controller: swagger_server.controllers.models_controller
+    post:
+      tags:
+      - Models
+      summary: Créer un modèle
+      operationId: create_model
+      parameters:
+      - name: X_API_Version
+        in: header
+        description: Version par en-tête sur les chemins sans préfixe. Seule la version
+          2 est disponible.
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+          enum:
+          - "2"
+      - name: Accept_Language
+        in: header
+        description: "Langue des messages et dates : fr ou en (défaut serveur : en)."
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+          default: fr
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ModelInput"
+          application/xml:
+            schema:
+              $ref: "#/components/schemas/ModelInput"
+        required: true
+      responses:
+        "201":
+          description: Ressource créée
+          headers:
+            X-API-Version:
+              style: simple
+              explode: false
+              schema:
+                type: string
+            Location:
+              style: simple
+              explode: false
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Model"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/Model"
+        "400":
+          description: "Paramètres, version ou corps invalides (version invalide :\
+            \ sans corps)."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "406":
+          description: Format ou encodage refusé.
+        "404":
+          description: Ressource introuvable.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "415":
+          description: Type de contenu non pris en charge.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+      x-openapi-router-controller: swagger_server.controllers.models_controller
+  /models/{id}:
+    get:
+      tags:
+      - Models
+      summary: Consulter un modèle
+      operationId: get_model
+      parameters:
+      - name: X_API_Version
+        in: header
+        description: Version par en-tête sur les chemins sans préfixe. Seule la version
+          2 est disponible.
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+          enum:
+          - "2"
+      - name: Accept_Language
+        in: header
+        description: "Langue des messages et dates : fr ou en (défaut serveur : en)."
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+          default: fr
+      - name: If_None_Match
+        in: header
+        description: ETag reçu lors du dernier GET.
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: id
+        in: path
+        description: Identifiant de la ressource.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: Succès
+          headers:
+            X-API-Version:
+              style: simple
+              explode: false
+              schema:
+                type: string
+            Vary:
+              style: simple
+              explode: false
+              schema:
+                type: string
+            Cache-Control:
+              style: simple
+              explode: false
+              schema:
+                type: string
+            ETag:
+              style: simple
+              explode: false
+              schema:
+                type: string
+            Content-Encoding:
+              style: simple
+              explode: false
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Model"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/Model"
+        "304":
+          description: "Représentation inchangée, sans corps."
+        "400":
+          description: "Paramètres, version ou corps invalides (version invalide :\
+            \ sans corps)."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "406":
+          description: Format ou encodage refusé.
+        "404":
+          description: Ressource introuvable.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+      x-openapi-router-controller: swagger_server.controllers.models_controller
+    delete:
+      tags:
+      - Models
+      summary: Supprimer un modèle
+      operationId: delete_model
+      parameters:
+      - name: X_API_Version
+        in: header
+        description: Version par en-tête sur les chemins sans préfixe. Seule la version
+          2 est disponible.
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+          enum:
+          - "2"
+      - name: Accept_Language
+        in: header
+        description: "Langue des messages et dates : fr ou en (défaut serveur : en)."
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+          default: fr
+      - name: id
+        in: path
+        description: Identifiant de la ressource.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: Succès
+          headers:
+            X-API-Version:
+              style: simple
+              explode: false
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Deleted"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/Deleted"
+        "400":
+          description: "Paramètres, version ou corps invalides (version invalide :\
+            \ sans corps)."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "406":
+          description: Format ou encodage refusé.
+        "404":
+          description: Ressource introuvable.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+      x-openapi-router-controller: swagger_server.controllers.models_controller
+    patch:
+      tags:
+      - Models
+      summary: Modifier les champs fournis sauf owner
+      operationId: update_model
+      parameters:
+      - name: X_API_Version
+        in: header
+        description: Version par en-tête sur les chemins sans préfixe. Seule la version
+          2 est disponible.
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+          enum:
+          - "2"
+      - name: Accept_Language
+        in: header
+        description: "Langue des messages et dates : fr ou en (défaut serveur : en)."
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+          default: fr
+      - name: id
+        in: path
+        description: Identifiant de la ressource.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ModelUpdate"
+          application/xml:
+            schema:
+              $ref: "#/components/schemas/ModelUpdate"
+        required: true
+      responses:
+        "200":
+          description: Succès
+          headers:
+            X-API-Version:
+              style: simple
+              explode: false
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Model"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/Model"
+        "400":
+          description: "Paramètres, version ou corps invalides (version invalide :\
+            \ sans corps)."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "406":
+          description: Format ou encodage refusé.
+        "404":
+          description: Ressource introuvable.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "415":
+          description: Type de contenu non pris en charge.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+      x-openapi-router-controller: swagger_server.controllers.models_controller
+components:
+  schemas:
+    Link:
+      required:
+      - href
+      - method
+      - rel
+      type: object
+      properties:
+        rel:
+          type: string
+        href:
+          type: string
+        method:
+          type: string
+          enum:
+          - GET
+          - POST
+          - PATCH
+          - DELETE
+      additionalProperties: false
+      example:
+        method: GET
+        rel: rel
+        href: href
+    Location:
+      required:
+      - city
+      - country
+      - state
+      - street
+      - timezone
+      type: object
+      properties:
+        street:
+          maxLength: 100
+          minLength: 5
+          type: string
+        city:
+          maxLength: 30
+          minLength: 2
+          type: string
+        state:
+          maxLength: 30
+          minLength: 2
+          type: string
+        country:
+          maxLength: 30
+          minLength: 2
+          type: string
+        timezone:
+          pattern: "^[+-](0?\\d|1[0-4]):[0-5]\\d$"
+          type: string
+      additionalProperties: false
+      example:
+        country: country
+        city: city
+        street: street
+        timezone: timezone
+        state: state
+    UserCreate:
+      required:
+      - email
+      - firstName
+      - lastName
+      type: object
+      properties:
+        title:
+          type: string
+          enum:
+          - mr
+          - miss
+          - dr
+          - ""
+        firstName:
+          maxLength: 50
+          minLength: 2
+          type: string
+        lastName:
+          maxLength: 50
+          minLength: 2
+          type: string
+        organization:
+          maxLength: 100
+          minLength: 2
+          type: string
+        dateOfBirth:
+          type: string
+          description: 1900-01-01 à aujourd’hui
+          format: date
+        phone:
+          type: string
+        picture:
+          type: string
+        location:
+          $ref: "#/components/schemas/Location"
+        email:
+          type: string
+          format: email
+      additionalProperties: false
+    UserUpdate:
+      type: object
+      properties:
+        title:
+          type: string
+          enum:
+          - mr
+          - miss
+          - dr
+          - ""
+        firstName:
+          maxLength: 50
+          minLength: 2
+          type: string
+        lastName:
+          maxLength: 50
+          minLength: 2
+          type: string
+        organization:
+          maxLength: 100
+          minLength: 2
+          type: string
+        dateOfBirth:
+          type: string
+          description: 1900-01-01 à aujourd’hui
+          format: date
+        phone:
+          type: string
+        picture:
+          type: string
+        location:
+          $ref: "#/components/schemas/Location"
+      additionalProperties: false
+    UserPreview:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+          enum:
+          - mr
+          - miss
+          - dr
+          - ""
+        firstName:
+          maxLength: 50
+          minLength: 2
+          type: string
+        lastName:
+          maxLength: 50
+          minLength: 2
+          type: string
+        picture:
+          type: string
+        links:
+          type: array
+          items:
+            $ref: "#/components/schemas/Link"
+      additionalProperties: false
+      example:
+        firstName: firstName
+        lastName: lastName
+        links:
+        - method: GET
+          rel: rel
+          href: href
+        - method: GET
+          rel: rel
+          href: href
+        id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+        title: mr
+        picture: picture
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+          enum:
+          - mr
+          - miss
+          - dr
+          - ""
+        firstName:
+          maxLength: 50
+          minLength: 2
+          type: string
+        lastName:
+          maxLength: 50
+          minLength: 2
+          type: string
+        organization:
+          maxLength: 100
+          minLength: 2
+          type: string
+        dateOfBirth:
+          type: string
+          description: 1900-01-01 à aujourd’hui
+          format: date
+        phone:
+          type: string
+        picture:
+          type: string
+        location:
+          $ref: "#/components/schemas/Location"
+        email:
+          type: string
+          format: email
+        registerDate:
+          type: string
+          format: date-time
+        dateOfBirthDisplay:
+          type: string
+        registerDateDisplay:
+          type: string
+        links:
+          type: array
+          items:
+            $ref: "#/components/schemas/Link"
+      additionalProperties: false
+      example:
+        lastName: lastName
+        dateOfBirth: 2000-01-23
+        title: mr
+        picture: picture
+        registerDateDisplay: registerDateDisplay
+        firstName: firstName
+        phone: phone
+        organization: organization
+        dateOfBirthDisplay: dateOfBirthDisplay
+        location:
+          country: country
+          city: city
+          street: street
+          timezone: timezone
+          state: state
+        links:
+        - method: GET
+          rel: rel
+          href: href
+        - method: GET
+          rel: rel
+          href: href
+        id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+        email: ""
+        registerDate: 2000-01-23T04:56:07.000+00:00
+    ModelInput:
+      required:
+      - framework
+      - name
+      - owner
+      - version
+      type: object
+      properties:
+        name:
+          maxLength: 50
+          minLength: 3
+          type: string
+        description:
+          maxLength: 1000
+          minLength: 6
+          type: string
+        framework:
+          type: string
+          enum:
+          - pytorch
+          - tensorflow
+          - sklearn
+          - xgboost
+          - other
+        version:
+          maxLength: 50
+          minLength: 1
+          type: string
+        artifactUrl:
+          maxLength: 200
+          minLength: 6
+          type: string
+          format: uri
+        owner:
+          type: string
+          format: uuid
+      additionalProperties: false
+    ModelUpdate:
+      type: object
+      properties:
+        name:
+          maxLength: 50
+          minLength: 3
+          type: string
+        description:
+          maxLength: 1000
+          minLength: 6
+          type: string
+        framework:
+          type: string
+          enum:
+          - pytorch
+          - tensorflow
+          - sklearn
+          - xgboost
+          - other
+        version:
+          maxLength: 50
+          minLength: 1
+          type: string
+        artifactUrl:
+          maxLength: 200
+          minLength: 6
+          type: string
+          format: uri
+      additionalProperties: false
+    Model:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          maxLength: 50
+          minLength: 3
+          type: string
+        description:
+          maxLength: 1000
+          minLength: 6
+          type: string
+        framework:
+          type: string
+          enum:
+          - pytorch
+          - tensorflow
+          - sklearn
+          - xgboost
+          - other
+        version:
+          maxLength: 50
+          minLength: 1
+          type: string
+        artifactUrl:
+          maxLength: 200
+          minLength: 6
+          type: string
+          format: uri
+        owner:
+          $ref: "#/components/schemas/UserPreview"
+        publishDate:
+          type: string
+          format: date-time
+        publishDateDisplay:
+          type: string
+        links:
+          type: array
+          items:
+            $ref: "#/components/schemas/Link"
+      additionalProperties: false
+      example:
+        owner:
+          firstName: firstName
+          lastName: lastName
+          links:
+          - method: GET
+            rel: rel
+            href: href
+          - method: GET
+            rel: rel
+            href: href
+          id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+          title: mr
+          picture: picture
+        publishDateDisplay: publishDateDisplay
+        framework: pytorch
+        name: name
+        publishDate: 2000-01-23T04:56:07.000+00:00
+        description: description
+        artifactUrl: http://example.com/aeiou
+        links:
+        - method: GET
+          rel: rel
+          href: href
+        - method: GET
+          rel: rel
+          href: href
+        id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+        version: version
+    Deleted:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        links:
+          type: array
+          items:
+            $ref: "#/components/schemas/Link"
+      additionalProperties: false
+      example:
+        links:
+        - method: GET
+          rel: rel
+          href: href
+        - method: GET
+          rel: rel
+          href: href
+        id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+    ApiError:
+      type: object
+      properties:
+        error:
+          type: string
+        message:
+          type: string
+      additionalProperties: false
+    Version:
+      type: object
+      properties:
+        version:
+          type: string
+        message:
+          type: string
+        links:
+          type: array
+          items:
+            $ref: "#/components/schemas/Link"
+      additionalProperties: false
+      example:
+        links:
+        - method: GET
+          rel: rel
+          href: href
+        - method: GET
+          rel: rel
+          href: href
+        message: message
+        version: version
+    UserPage:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/UserPreview"
+        total:
+          type: integer
+        page:
+          type: integer
+        limit:
+          type: integer
+        offset:
+          type: integer
+        links:
+          type: array
+          items:
+            $ref: "#/components/schemas/Link"
+      additionalProperties: false
+      example:
+        total: 0
+        data:
+        - firstName: firstName
+          lastName: lastName
+          links:
+          - method: GET
+            rel: rel
+            href: href
+          - method: GET
+            rel: rel
+            href: href
+          id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+          title: mr
+          picture: picture
+        - firstName: firstName
+          lastName: lastName
+          links:
+          - method: GET
+            rel: rel
+            href: href
+          - method: GET
+            rel: rel
+            href: href
+          id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+          title: mr
+          picture: picture
+        offset: 5
+        limit: 1
+        links:
+        - null
+        - null
+        page: 6
+    ModelPage:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Model"
+        total:
+          type: integer
+        page:
+          type: integer
+        limit:
+          type: integer
+        offset:
+          type: integer
+        links:
+          type: array
+          items:
+            $ref: "#/components/schemas/Link"
+      additionalProperties: false
+      example:
+        total: 0
+        data:
+        - owner:
+            firstName: firstName
+            lastName: lastName
+            links:
+            - method: GET
+              rel: rel
+              href: href
+            - method: GET
+              rel: rel
+              href: href
+            id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+            title: mr
+            picture: picture
+          publishDateDisplay: publishDateDisplay
+          framework: pytorch
+          name: name
+          publishDate: 2000-01-23T04:56:07.000+00:00
+          description: description
+          artifactUrl: http://example.com/aeiou
+          links:
+          - method: GET
+            rel: rel
+            href: href
+          - method: GET
+            rel: rel
+            href: href
+          id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+          version: version
+        - owner:
+            firstName: firstName
+            lastName: lastName
+            links:
+            - method: GET
+              rel: rel
+              href: href
+            - method: GET
+              rel: rel
+              href: href
+            id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+            title: mr
+            picture: picture
+          publishDateDisplay: publishDateDisplay
+          framework: pytorch
+          name: name
+          publishDate: 2000-01-23T04:56:07.000+00:00
+          description: description
+          artifactUrl: http://example.com/aeiou
+          links:
+          - method: GET
+            rel: rel
+            href: href
+          - method: GET
+            rel: rel
+            href: href
+          id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+          version: version
+        offset: 5
+        limit: 1
+        links:
+        - null
+        - null
+        page: 6
+  responses:
+    Error400:
+      description: "Paramètres, version ou corps invalides (version invalide : sans\
+        \ corps)."
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiError"
+        application/xml:
+          schema:
+            $ref: "#/components/schemas/ApiError"
+    Error404:
+      description: Ressource introuvable.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiError"
+        application/xml:
+          schema:
+            $ref: "#/components/schemas/ApiError"
+    Error406:
+      description: Format ou encodage refusé.
+    Error409:
+      description: Adresse déjà enregistrée ou propriétaire lié à un modèle.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiError"
+        application/xml:
+          schema:
+            $ref: "#/components/schemas/ApiError"
+    Error415:
+      description: Type de contenu non pris en charge.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiError"
+        application/xml:
+          schema:
+            $ref: "#/components/schemas/ApiError"
+  parameters:
+    X-API-Version:
+      name: X_API_Version
+      in: header
+      description: Version par en-tête sur les chemins sans préfixe. Seule la version
+        2 est disponible.
+      required: false
+      style: simple
+      explode: false
+      schema:
+        type: string
+        enum:
+        - "2"
+    Accept-Language:
+      name: Accept_Language
+      in: header
+      description: "Langue des messages et dates : fr ou en (défaut serveur : en)."
+      required: false
+      style: simple
+      explode: false
+      schema:
+        type: string
+        default: fr
+    If-None-Match:
+      name: If_None_Match
+      in: header
+      description: ETag reçu lors du dernier GET.
+      required: false
+      style: simple
+      explode: false
+      schema:
+        type: string
+    id:
+      name: id
+      in: path
+      description: Identifiant de la ressource.
+      required: true
+      style: simple
+      explode: false
+      schema:
+        type: string
+        format: uuid
+    page:
+      name: page
+      in: query
+      description: "Numéro à partir de 1, incompatible avec offset."
+      required: false
+      style: form
+      explode: true
+      schema:
+        minimum: 1
+        type: integer
+    limit:
+      name: limit
+      in: query
+      description: Taille de la fenêtre.
+      required: false
+      style: form
+      explode: true
+      schema:
+        maximum: 100
+        minimum: 1
+        type: integer
+        default: 10
+    offset:
+      name: offset
+      in: query
+      description: "Nombre de lignes à ignorer, sans page."
+      required: false
+      style: form
+      explode: true
+      schema:
+        minimum: 0
+        type: integer
+    direction:
+      name: direction
+      in: query
+      description: Ordre croissant par défaut.
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: string
+        enum:
+        - asc
+        - desc
+

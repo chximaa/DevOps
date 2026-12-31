@@ -5,3 +5,6 @@ data/
 .vscode/
 .idea/
 *.md
+generated/
+output/
+scripts/

@@ -69,8 +69,11 @@ jobs:
         shell: powershell
         run: |
           for ($i = 0; $i -lt 30; $i++) {
-            curl.exe -fs http://localhost:8080/users
-            if ($LASTEXITCODE -eq 0) { exit 0 }
+            curl.exe -fs -o NUL http://localhost:8080/users
+            if ($LASTEXITCODE -eq 0) {
+              curl.exe -fs -o NUL http://localhost:8080/v2/models
+              if ($LASTEXITCODE -eq 0) { exit 0 }
+            }
             Start-Sleep -Seconds 2
           }
           docker compose logs api

@@ -1,0 +1,1027 @@
+openapi: 3.0.3
+info:
+  title: Registre de modèles ML
+  version: 2.0.0
+  description: 'Choisir /v2 ou / avec X-API-Version: 2. Les anciennes URL sans en-tête pointent sur la
+    v2.
+
+    Sélectionner JSON ou XML via Accept. Exemple : application/xml;q=0.9, application/json;q=0.4.
+
+    Pour les GET, utiliser curl avec Accept-Encoding: gzip;q=0.8, deflate;q=1 (en-tête géré par le navigateur).
+
+    Le cache privé doit revalider son ETag. Les liens relatifs indiquent la méthode HTTP.
+
+    CORS par défaut : http://localhost:5173 et http://localhost:3000. Les dates d’entrée sont ISO.
+
+    GraphQL est distinct de REST : voir /graphiql.'
+servers:
+- url: /v2
+- url: /
+paths:
+  /version:
+    get:
+      tags:
+      - Registry
+      operationId: getVersion
+      summary: Découvrir la version et les collections
+      parameters:
+      - $ref: '#/components/parameters/X-API-Version'
+      - $ref: '#/components/parameters/Accept-Language'
+      - $ref: '#/components/parameters/If-None-Match'
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Version'
+            application/xml:
+              schema:
+                $ref: '#/components/schemas/Version'
+          headers:
+            X-API-Version:
+              schema:
+                type: string
+            Vary:
+              schema:
+                type: string
+            Cache-Control:
+              schema:
+                type: string
+            ETag:
+              schema:
+                type: string
+            Content-Encoding:
+              schema:
+                type: string
+        '304':
+          description: Représentation inchangée, sans corps.
+        '400':
+          $ref: '#/components/responses/Error400'
+        '406':
+          $ref: '#/components/responses/Error406'
+  /users:
+    get:
+      tags:
+      - Users
+      operationId: listUsers
+      summary: Lister les utilisateurs
+      parameters:
+      - $ref: '#/components/parameters/X-API-Version'
+      - $ref: '#/components/parameters/Accept-Language'
+      - $ref: '#/components/parameters/If-None-Match'
+      - $ref: '#/components/parameters/page'
+      - $ref: '#/components/parameters/limit'
+      - $ref: '#/components/parameters/offset'
+      - in: query
+        name: sort
+        schema:
+          type: string
+          enum:
+          - registerDate
+          - firstName
+          - lastName
+          - organization
+        description: 'Défaut : registerDate'
+        required: false
+      - $ref: '#/components/parameters/direction'
+      - in: query
+        name: q
+        schema:
+          type: string
+        description: 'Recherche sans distinction de casse : prénom, nom ou organisation'
+        required: false
+      - in: query
+        name: organization
+        schema:
+          type: string
+        description: Organisation exacte.
+        required: false
+      - in: query
+        name: title
+        schema:
+          type: string
+          enum:
+          - mr
+          - miss
+          - dr
+          - ''
+        description: Civilité exacte.
+        required: false
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserPage'
+            application/xml:
+              schema:
+                $ref: '#/components/schemas/UserPage'
+          headers:
+            X-API-Version:
+              schema:
+                type: string
+            Vary:
+              schema:
+                type: string
+            Cache-Control:
+              schema:
+                type: string
+            ETag:
+              schema:
+                type: string
+            Content-Encoding:
+              schema:
+                type: string
+        '304':
+          description: Représentation inchangée, sans corps.
+        '400':
+          $ref: '#/components/responses/Error400'
+        '406':
+          $ref: '#/components/responses/Error406'
+    post:
+      tags:
+      - Users
+      operationId: createUser
+      summary: Créer un utilisateur
+      parameters:
+      - $ref: '#/components/parameters/X-API-Version'
+      - $ref: '#/components/parameters/Accept-Language'
+      responses:
+        '201':
+          description: Ressource créée
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+            application/xml:
+              schema:
+                $ref: '#/components/schemas/User'
+          headers:
+            X-API-Version:
+              schema:
+                type: string
+            Location:
+              schema:
+                type: string
+        '400':
+          $ref: '#/components/responses/Error400'
+        '406':
+          $ref: '#/components/responses/Error406'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '415':
+          $ref: '#/components/responses/Error415'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserCreate'
+          application/xml:
+            schema:
+              $ref: '#/components/schemas/UserCreate'
+  /users/{id}:
+    get:
+      tags:
+      - Users
+      operationId: getUser
+      summary: Consulter un utilisateur
+      parameters:
+      - $ref: '#/components/parameters/X-API-Version'
+      - $ref: '#/components/parameters/Accept-Language'
+      - $ref: '#/components/parameters/If-None-Match'
+      - $ref: '#/components/parameters/id'
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+            application/xml:
+              schema:
+                $ref: '#/components/schemas/User'
+          headers:
+            X-API-Version:
+              schema:
+                type: string
+            Vary:
+              schema:
+                type: string
+            Cache-Control:
+              schema:
+                type: string
+            ETag:
+              schema:
+                type: string
+            Content-Encoding:
+              schema:
+                type: string
+        '304':
+          description: Représentation inchangée, sans corps.
+        '400':
+          $ref: '#/components/responses/Error400'
+        '406':
+          $ref: '#/components/responses/Error406'
+        '404':
+          $ref: '#/components/responses/Error404'
+    patch:
+      tags:
+      - Users
+      operationId: updateUser
+      summary: Modifier les champs fournis sauf email
+      parameters:
+      - $ref: '#/components/parameters/X-API-Version'
+      - $ref: '#/components/parameters/Accept-Language'
+      - $ref: '#/components/parameters/id'
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+            application/xml:
+              schema:
+                $ref: '#/components/schemas/User'
+          headers:
+            X-API-Version:
+              schema:
+                type: string
+        '400':
+          $ref: '#/components/responses/Error400'
+        '406':
+          $ref: '#/components/responses/Error406'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '415':
+          $ref: '#/components/responses/Error415'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserUpdate'
+          application/xml:
+            schema:
+              $ref: '#/components/schemas/UserUpdate'
+    delete:
+      tags:
+      - Users
+      operationId: deleteUser
+      summary: Supprimer un utilisateur
+      parameters:
+      - $ref: '#/components/parameters/X-API-Version'
+      - $ref: '#/components/parameters/Accept-Language'
+      - $ref: '#/components/parameters/id'
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Deleted'
+            application/xml:
+              schema:
+                $ref: '#/components/schemas/Deleted'
+          headers:
+            X-API-Version:
+              schema:
+                type: string
+        '400':
+          $ref: '#/components/responses/Error400'
+        '406':
+          $ref: '#/components/responses/Error406'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+  /models:
+    get:
+      tags:
+      - Models
+      operationId: listModels
+      summary: Lister les modèles
+      parameters:
+      - $ref: '#/components/parameters/X-API-Version'
+      - $ref: '#/components/parameters/Accept-Language'
+      - $ref: '#/components/parameters/If-None-Match'
+      - $ref: '#/components/parameters/page'
+      - $ref: '#/components/parameters/limit'
+      - $ref: '#/components/parameters/offset'
+      - in: query
+        name: sort
+        schema:
+          type: string
+          enum:
+          - publishDate
+          - name
+          - framework
+          - version
+        description: 'Défaut : publishDate'
+        required: false
+      - $ref: '#/components/parameters/direction'
+      - in: query
+        name: q
+        schema:
+          type: string
+        description: 'Recherche sans distinction de casse : nom ou description'
+        required: false
+      - in: query
+        name: framework
+        schema:
+          type: string
+          enum:
+          - pytorch
+          - tensorflow
+          - sklearn
+          - xgboost
+          - other
+        description: Framework exact.
+        required: false
+      - in: query
+        name: owner
+        schema:
+          type: string
+          format: uuid
+        description: UUID du propriétaire.
+        required: false
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModelPage'
+            application/xml:
+              schema:
+                $ref: '#/components/schemas/ModelPage'
+          headers:
+            X-API-Version:
+              schema:
+                type: string
+            Vary:
+              schema:
+                type: string
+            Cache-Control:
+              schema:
+                type: string
+            ETag:
+              schema:
+                type: string
+            Content-Encoding:
+              schema:
+                type: string
+        '304':
+          description: Représentation inchangée, sans corps.
+        '400':
+          $ref: '#/components/responses/Error400'
+        '406':
+          $ref: '#/components/responses/Error406'
+    post:
+      tags:
+      - Models
+      operationId: createModel
+      summary: Créer un modèle
+      parameters:
+      - $ref: '#/components/parameters/X-API-Version'
+      - $ref: '#/components/parameters/Accept-Language'
+      responses:
+        '201':
+          description: Ressource créée
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Model'
+            application/xml:
+              schema:
+                $ref: '#/components/schemas/Model'
+          headers:
+            X-API-Version:
+              schema:
+                type: string
+            Location:
+              schema:
+                type: string
+        '400':
+          $ref: '#/components/responses/Error400'
+        '406':
+          $ref: '#/components/responses/Error406'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '415':
+          $ref: '#/components/responses/Error415'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModelInput'
+          application/xml:
+            schema:
+              $ref: '#/components/schemas/ModelInput'
+  /models/{id}:
+    get:
+      tags:
+      - Models
+      operationId: getModel
+      summary: Consulter un modèle
+      parameters:
+      - $ref: '#/components/parameters/X-API-Version'
+      - $ref: '#/components/parameters/Accept-Language'
+      - $ref: '#/components/parameters/If-None-Match'
+      - $ref: '#/components/parameters/id'
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Model'
+            application/xml:
+              schema:
+                $ref: '#/components/schemas/Model'
+          headers:
+            X-API-Version:
+              schema:
+                type: string
+            Vary:
+              schema:
+                type: string
+            Cache-Control:
+              schema:
+                type: string
+            ETag:
+              schema:
+                type: string
+            Content-Encoding:
+              schema:
+                type: string
+        '304':
+          description: Représentation inchangée, sans corps.
+        '400':
+          $ref: '#/components/responses/Error400'
+        '406':
+          $ref: '#/components/responses/Error406'
+        '404':
+          $ref: '#/components/responses/Error404'
+    patch:
+      tags:
+      - Models
+      operationId: updateModel
+      summary: Modifier les champs fournis sauf owner
+      parameters:
+      - $ref: '#/components/parameters/X-API-Version'
+      - $ref: '#/components/parameters/Accept-Language'
+      - $ref: '#/components/parameters/id'
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Model'
+            application/xml:
+              schema:
+                $ref: '#/components/schemas/Model'
+          headers:
+            X-API-Version:
+              schema:
+                type: string
+        '400':
+          $ref: '#/components/responses/Error400'
+        '406':
+          $ref: '#/components/responses/Error406'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '415':
+          $ref: '#/components/responses/Error415'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModelUpdate'
+          application/xml:
+            schema:
+              $ref: '#/components/schemas/ModelUpdate'
+    delete:
+      tags:
+      - Models
+      operationId: deleteModel
+      summary: Supprimer un modèle
+      parameters:
+      - $ref: '#/components/parameters/X-API-Version'
+      - $ref: '#/components/parameters/Accept-Language'
+      - $ref: '#/components/parameters/id'
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Deleted'
+            application/xml:
+              schema:
+                $ref: '#/components/schemas/Deleted'
+          headers:
+            X-API-Version:
+              schema:
+                type: string
+        '400':
+          $ref: '#/components/responses/Error400'
+        '406':
+          $ref: '#/components/responses/Error406'
+        '404':
+          $ref: '#/components/responses/Error404'
+components:
+  parameters:
+    X-API-Version:
+      in: header
+      name: X-API-Version
+      schema:
+        type: string
+        enum:
+        - '2'
+      description: Version par en-tête sur les chemins sans préfixe. Seule la version 2 est disponible.
+      required: false
+    Accept-Language:
+      in: header
+      name: Accept-Language
+      schema:
+        type: string
+        default: fr
+      description: 'Langue des messages et dates : fr ou en (défaut serveur : en).'
+      required: false
+    If-None-Match:
+      in: header
+      name: If-None-Match
+      schema:
+        type: string
+      description: ETag reçu lors du dernier GET.
+      required: false
+    id:
+      in: path
+      name: id
+      schema:
+        type: string
+        format: uuid
+      description: Identifiant de la ressource.
+      required: true
+    page:
+      in: query
+      name: page
+      schema:
+        type: integer
+        minimum: 1
+      description: Numéro à partir de 1, incompatible avec offset.
+      required: false
+    limit:
+      in: query
+      name: limit
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 10
+      description: Taille de la fenêtre.
+      required: false
+    offset:
+      in: query
+      name: offset
+      schema:
+        type: integer
+        minimum: 0
+      description: Nombre de lignes à ignorer, sans page.
+      required: false
+    direction:
+      in: query
+      name: direction
+      schema:
+        type: string
+        enum:
+        - asc
+        - desc
+      description: Ordre croissant par défaut.
+      required: false
+  responses:
+    Error400:
+      description: 'Paramètres, version ou corps invalides (version invalide : sans corps).'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+        application/xml:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+    Error404:
+      description: Ressource introuvable.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+        application/xml:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+    Error406:
+      description: Format ou encodage refusé.
+    Error409:
+      description: Adresse déjà enregistrée ou propriétaire lié à un modèle.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+        application/xml:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+    Error415:
+      description: Type de contenu non pris en charge.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+        application/xml:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+  schemas:
+    Link:
+      type: object
+      properties:
+        rel:
+          type: string
+        href:
+          type: string
+        method:
+          type: string
+          enum:
+          - GET
+          - POST
+          - PATCH
+          - DELETE
+      additionalProperties: false
+      required:
+      - rel
+      - href
+      - method
+    Location:
+      type: object
+      properties:
+        street:
+          type: string
+          minLength: 5
+          maxLength: 100
+        city:
+          type: string
+          minLength: 2
+          maxLength: 30
+        state:
+          type: string
+          minLength: 2
+          maxLength: 30
+        country:
+          type: string
+          minLength: 2
+          maxLength: 30
+        timezone:
+          type: string
+          pattern: ^[+-](0?\d|1[0-4]):[0-5]\d$
+      additionalProperties: false
+      required:
+      - street
+      - city
+      - state
+      - country
+      - timezone
+    UserCreate:
+      type: object
+      properties:
+        title:
+          type: string
+          enum:
+          - mr
+          - miss
+          - dr
+          - ''
+        firstName:
+          type: string
+          minLength: 2
+          maxLength: 50
+        lastName:
+          type: string
+          minLength: 2
+          maxLength: 50
+        organization:
+          type: string
+          minLength: 2
+          maxLength: 100
+        dateOfBirth:
+          type: string
+          format: date
+          description: 1900-01-01 à aujourd’hui
+        phone:
+          type: string
+        picture:
+          type: string
+        location:
+          $ref: '#/components/schemas/Location'
+        email:
+          type: string
+          format: email
+      additionalProperties: false
+      required:
+      - firstName
+      - lastName
+      - email
+    UserUpdate:
+      type: object
+      properties:
+        title:
+          type: string
+          enum:
+          - mr
+          - miss
+          - dr
+          - ''
+        firstName:
+          type: string
+          minLength: 2
+          maxLength: 50
+        lastName:
+          type: string
+          minLength: 2
+          maxLength: 50
+        organization:
+          type: string
+          minLength: 2
+          maxLength: 100
+        dateOfBirth:
+          type: string
+          format: date
+          description: 1900-01-01 à aujourd’hui
+        phone:
+          type: string
+        picture:
+          type: string
+        location:
+          $ref: '#/components/schemas/Location'
+      additionalProperties: false
+    UserPreview:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+          enum:
+          - mr
+          - miss
+          - dr
+          - ''
+        firstName:
+          type: string
+          minLength: 2
+          maxLength: 50
+        lastName:
+          type: string
+          minLength: 2
+          maxLength: 50
+        picture:
+          type: string
+        links:
+          type: array
+          items:
+            $ref: '#/components/schemas/Link'
+      additionalProperties: false
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+          enum:
+          - mr
+          - miss
+          - dr
+          - ''
+        firstName:
+          type: string
+          minLength: 2
+          maxLength: 50
+        lastName:
+          type: string
+          minLength: 2
+          maxLength: 50
+        organization:
+          type: string
+          minLength: 2
+          maxLength: 100
+        dateOfBirth:
+          type: string
+          format: date
+          description: 1900-01-01 à aujourd’hui
+        phone:
+          type: string
+        picture:
+          type: string
+        location:
+          $ref: '#/components/schemas/Location'
+        email:
+          type: string
+          format: email
+        registerDate:
+          type: string
+          format: date-time
+        dateOfBirthDisplay:
+          type: string
+        registerDateDisplay:
+          type: string
+        links:
+          type: array
+          items:
+            $ref: '#/components/schemas/Link'
+      additionalProperties: false
+    ModelInput:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 3
+          maxLength: 50
+        description:
+          type: string
+          minLength: 6
+          maxLength: 1000
+        framework:
+          type: string
+          enum:
+          - pytorch
+          - tensorflow
+          - sklearn
+          - xgboost
+          - other
+        version:
+          type: string
+          minLength: 1
+          maxLength: 50
+        artifactUrl:
+          type: string
+          format: uri
+          minLength: 6
+          maxLength: 200
+        owner:
+          type: string
+          format: uuid
+      additionalProperties: false
+      required:
+      - name
+      - framework
+      - version
+      - owner
+    ModelUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 3
+          maxLength: 50
+        description:
+          type: string
+          minLength: 6
+          maxLength: 1000
+        framework:
+          type: string
+          enum:
+          - pytorch
+          - tensorflow
+          - sklearn
+          - xgboost
+          - other
+        version:
+          type: string
+          minLength: 1
+          maxLength: 50
+        artifactUrl:
+          type: string
+          format: uri
+          minLength: 6
+          maxLength: 200
+      additionalProperties: false
+    Model:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          minLength: 3
+          maxLength: 50
+        description:
+          type: string
+          minLength: 6
+          maxLength: 1000
+        framework:
+          type: string
+          enum:
+          - pytorch
+          - tensorflow
+          - sklearn
+          - xgboost
+          - other
+        version:
+          type: string
+          minLength: 1
+          maxLength: 50
+        artifactUrl:
+          type: string
+          format: uri
+          minLength: 6
+          maxLength: 200
+        owner:
+          $ref: '#/components/schemas/UserPreview'
+        publishDate:
+          type: string
+          format: date-time
+        publishDateDisplay:
+          type: string
+        links:
+          type: array
+          items:
+            $ref: '#/components/schemas/Link'
+      additionalProperties: false
+    Deleted:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        links:
+          type: array
+          items:
+            $ref: '#/components/schemas/Link'
+      additionalProperties: false
+    ApiError:
+      type: object
+      properties:
+        error:
+          type: string
+        message:
+          type: string
+      additionalProperties: false
+    Version:
+      type: object
+      properties:
+        version:
+          type: string
+        message:
+          type: string
+        links:
+          type: array
+          items:
+            $ref: '#/components/schemas/Link'
+      additionalProperties: false
+    UserPage:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserPreview'
+        total:
+          type: integer
+        page:
+          type: integer
+        limit:
+          type: integer
+        offset:
+          type: integer
+        links:
+          type: array
+          items:
+            $ref: '#/components/schemas/Link'
+      additionalProperties: false
+    ModelPage:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Model'
+        total:
+          type: integer
+        page:
+          type: integer
+        limit:
+          type: integer
+        offset:
+          type: integer
+        links:
+          type: array
+          items:
+            $ref: '#/components/schemas/Link'
+      additionalProperties: false
