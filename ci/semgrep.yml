@@ -1,0 +1,28 @@
+rules:
+  - id: registry-no-shell
+    languages: [java]
+    severity: ERROR
+    message: Do not start external processes in the registry API.
+    pattern-either:
+      - pattern: Runtime.getRuntime().exec(...)
+      - pattern: new ProcessBuilder(...)
+  - id: registry-parameterized-query
+    languages: [java]
+    severity: ERROR
+    message: Use query parameters instead of concatenating SQL.
+    pattern-either:
+      - pattern: $EM.createNativeQuery($X + $Y, ...)
+      - pattern: $EM.createQuery($X + $Y, ...)
+      - pattern: $ST.executeQuery($X + $Y)
+  - id: registry-no-unsafe-deserialization
+    languages: [java]
+    severity: ERROR
+    message: Avoid Java object deserialization in REST handlers.
+    pattern: new ObjectInputStream(...)
+  - id: registry-no-eval
+    languages: [python]
+    severity: ERROR
+    message: Keep data separate from executable Python code.
+    pattern-either:
+      - pattern: eval(...)
+      - pattern: exec(...)

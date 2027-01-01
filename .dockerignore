@@ -1,4 +1,5 @@
-target/
+target/*
+!target/demo-*.jar
 data/
 .git/
 .github/
@@ -8,3 +9,5 @@ data/
 generated/
 output/
 scripts/
+ci/
+.githooks/

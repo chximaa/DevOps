@@ -1,0 +1,80 @@
+name: Build and security checks
+on:
+  workflow_call:
+    outputs:
+      blocking:
+        description: Number of findings above the release threshold
+        value: ${{ jobs.checks.outputs.blocking }}
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    outputs:
+      blocking: ${{ steps.policy.outputs.blocking }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+          cache-dependency-path: pom.xml
+      - name: Verify thresholds and build the JAR
+        run: |
+          python3 ci/test_gate.py
+          ./mvnw -B -ntp package
+          mkdir -p target/security
+          ./mvnw -B -ntp org.cyclonedx:cyclonedx-maven-plugin:2.9.1:makeBom -DoutputFormat=json
+      - name: Build the candidate once
+        id: image
+        run: |
+          docker build --pull --target ci --tag registry-candidate:ci .
+          docker image save --output target/candidate.tar registry-candidate:ci
+      - name: SAST / Semgrep
+        run: |
+          docker run --rm --network none -v "$PWD:/src:ro" \
+            semgrep/semgrep:1.190.0 semgrep scan --metrics=off --disable-version-check \
+            --strict --config ci/semgrep.yml --json src/main/java scripts ci > target/security/sast.json
+      - name: SCA / CycloneDX dependency inventory
+        if: ${{ !cancelled() && hashFiles('target/bom.json') != '' }}
+        run: |
+          docker run --rm -v registry-db:/root/.cache/trivy -v "$PWD/target/bom.json:/bom.json:ro" \
+            aquasec/trivy:0.77.0 sbom --timeout 12m --no-progress --list-all-pkgs \
+            --format json /bom.json > target/security/sca.json
+      - name: Container / OS packages, libraries and image configuration
+        if: ${{ !cancelled() && steps.image.outcome == 'success' }}
+        run: |
+          docker run --rm -v registry-db:/root/.cache/trivy -v "$PWD/target/candidate.tar:/candidate.tar:ro" \
+            aquasec/trivy:0.77.0 image --timeout 15m --no-progress --list-all-pkgs --scanners vuln --image-config-scanners misconfig \
+            --format json --input /candidate.tar > target/security/container.json
+      - name: DAST / isolated HTTP policy checks
+        if: ${{ !cancelled() && steps.image.outcome == 'success' }}
+        run: python3 ci/probe.py registry-candidate:ci
+      - name: Enforce release policy
+        id: policy
+        if: ${{ !cancelled() }}
+        run: python3 ci/gate.py
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: security-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            target/security/*.json
+            target/security/*.sarif
+            target/bom.json
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: success() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with:
+          name: candidate-${{ github.sha }}
+          path: target/candidate.tar
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1

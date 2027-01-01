@@ -27,6 +27,8 @@ public class ApiFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws IOException, ServletException {
         response.setHeader("X-API-Version", "2");
+        response.setHeader("X-Content-Type-Options", "nosniff");
+        response.setHeader("X-Frame-Options", "DENY");
         response.addHeader("Vary", "Accept, Accept-Encoding, Accept-Language, X-API-Version");
         if ("OPTIONS".equals(request.getMethod())) {
             chain.doFilter(request, response);

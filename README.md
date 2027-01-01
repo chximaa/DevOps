@@ -1,10 +1,10 @@
-# Registre de modèles ML — Devoirs 1, 2 et 3
+# Registre de modèles ML — Devoirs 1 à 4
 
 **Développement d’APIs et SDLC · Master Data et IA · 2026–2027**
 
 EL Jahidi Aya et EL Mehdaoui Chaimaa · Encadrant : Prof. Driss Allaki
 
-Ce dépôt retrace les trois étapes du projet. Une seule application Spring Boot
+Ce dépôt retrace les quatre étapes du projet. Une seule application Spring Boot
 permet de gérer les utilisateurs, de publier leurs modèles et de consulter le registre.
 
 | Devoir | Réalisation |
@@ -12,6 +12,7 @@ permet de gérer les utilisateurs, de publier leurs modèles et de consulter le 
 | [1 — API REST](#devoir-1) | Gestion des utilisateurs, validation, pagination et stockage H2. |
 | [2 — CI/CD](#devoir-2) | Tests et construction avec Maven, publication Docker sur GHCR et déploiement automatique. |
 | [3 — Amélioration de l’API](#devoir-3) | Modèles ML, fonctions HTTP avancées, Swagger, application Vue et GraphQL. |
+| [4 — Optimisation et DevSecOps](#devoir-4) | Cache Maven, contrôles de commits, scans, gestion des risques et alertes. |
 
 ## Démarrage local
 
@@ -74,11 +75,12 @@ la suppression d’un propriétaire tant que des modèles lui sont rattachés.
 ## Devoir 2 — Pipeline CI/CD
 
 Chaque push sur `main` déclenche le [workflow GitHub Actions](.github/workflows/ci-cd.yml).
-Les trois jobs s’exécutent dans l’ordre :
+Le devoir 2 a introduit les trois étapes suivantes. Le devoir 4 y ajoute un contrôle
+avant publication et exclut les changements purement documentaires du déploiement.
 
 1. **Build** — sur Ubuntu, Maven compile le code, exécute les tests et produit le JAR.
-2. **Package** — le [Dockerfile](Dockerfile) utilise un JDK 25 pour la compilation
-   et un JRE 25 pour l’exécution. GitHub Actions publie l’image
+2. **Package** — le [Dockerfile](Dockerfile) accepte le JAR testé par Maven ou
+   compile les sources pour une construction autonome. GitHub Actions publie l’image
    `ghcr.io/chximaa/devops` avec deux étiquettes : le SHA complet du commit et `latest`.
 3. **Deploy** — le runner Windows auto-hébergé récupère l’image du commit et lance
    [Docker Compose](docker-compose.yml). Le volume `registry-data` conserve la base H2
@@ -179,3 +181,26 @@ python -m compileall -q generated/flask
 
 Le [compte rendu du devoir 3](output/pdf/REST_API_V2_ELJAHIDI_ELMEHDAOUI.pdf)
 présente les choix techniques, les captures d’écran et les vérifications locales.
+
+<a id="devoir-4"></a>
+## Devoir 4 — Optimisation et DevSecOps
+
+Activer le hook dans chaque nouveau clone (Python 3.9+, Git, Windows ou Linux x64) :
+
+```powershell
+git config --local core.hooksPath .githooks
+git hook run pre-commit
+python ci/test_gate.py -v
+```
+
+Le hook vérifie les espaces et les secrets dans les changements indexés. Le premier
+lancement installe Gitleaks dans le répertoire Git après vérification de son empreinte.
+Le pipeline vérifie aussi les commits intermédiaires, même si le hook n’a pas été installé.
+
+Le [workflow réutilisable](.github/workflows/verify.yml) teste le JAR et produit
+les rapports Semgrep, CycloneDX/Trivy, image Docker et contrôles HTTP isolés.
+Un score CVSS strictement supérieur à 5, une sévérité HIGH, CRITICAL ou ERROR,
+un contrôle HTTP en échec ou un rapport incomplet bloquent la publication.
+
+- [Guide DevSecOps](docs/devsecops.md) : règles, runner, reproduction, alertes et DefectDojo.
+- [Compte rendu du devoir 4](output/pdf/DEVSECOPS_ELJAHIDI_ELMEHDAOUI.pdf).
