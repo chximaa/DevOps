@@ -149,32 +149,21 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: read
-      packages: read
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
       - name: Verify in isolated containers, then deploy
         shell: powershell
-        env:
-          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           $env:IMAGE_NAME = $env:GITHUB_REPOSITORY.ToLowerInvariant()
           $env:IMAGE_TAG = $env:GITHUB_SHA
-          $env:DOCKER_CONFIG = Join-Path $env:RUNNER_TEMP "registry-$env:GITHUB_RUN_ID"
-          try {
-            $env:GHCR_TOKEN | docker login ghcr.io -u $env:GITHUB_ACTOR --password-stdin
-            if ($LASTEXITCODE) { throw 'Registry login failed' }
-            Remove-Item Env:GHCR_TOKEN
-            docker compose pull
-            if ($LASTEXITCODE) { throw 'Pull failed' }
-            python ci/probe.py "ghcr.io/$($env:IMAGE_NAME):$env:IMAGE_TAG"
-            if ($LASTEXITCODE) { throw 'Container checks failed' }
-            docker compose up -d --pull never
-            if ($LASTEXITCODE) { throw 'Deployment failed' }
-          } finally {
-            docker logout ghcr.io
-          }
+          docker compose pull
+          if ($LASTEXITCODE) { throw 'Pull failed' }
+          python ci/probe.py "ghcr.io/$($env:IMAGE_NAME):$env:IMAGE_TAG"
+          if ($LASTEXITCODE) { throw 'Container checks failed' }
+          docker compose up -d --pull never
+          if ($LASTEXITCODE) { throw 'Deployment failed' }
       - name: Smoke test
         shell: powershell
         run: |
